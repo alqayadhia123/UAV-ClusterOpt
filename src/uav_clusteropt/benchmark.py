@@ -24,7 +24,8 @@ def run_benchmark(field: SensorField, aircraft: AircraftModel, seed: int = 42):
     baseline_metrics = evaluate_route(baseline_route, aircraft)
     baseline_seconds = time.perf_counter() - start
     start = time.perf_counter()
-    pareto = optimize_route(field, aircraft, population_size=40, generations=40, seed=seed)
+    pareto = optimize_route(field, aircraft, population_size=40, generations=40,
+                            seed=seed, n_clusters=min(5, len(field.sensors)))
     optimized_seconds = time.perf_counter() - start
     optimized = []
     for individual in pareto:

@@ -4,17 +4,14 @@
 UAV-ClusterOpt is a research and engineering simulator for planning a single UAV mission to collect data from spatially distributed agricultural sensors in a 3D Cartesian field.
 
 ## Implemented problem definition
-A mission begins at a charging station, visits a set of required sensor collection waypoints, and returns to the same station. The current optimizer visits each sensor individually. K-Means centroids are used for spatial analysis and coverage diagnostics, not as an assumed replacement for sensor visits.
+A mission begins at a charging station, visits a set of required sensor collection waypoints, and returns to the same station. The optimizer supports an unclustered sensor-waypoint baseline and a clustered mode. In clustered mode, a centroid is accepted only if its 3D sensing radius covers every sensor in its cluster; otherwise a greedy set-cover heuristic selects additional collection waypoints. Sensor-level coverage is checked again on the resulting route.
 
 ## Objectives
 Minimize the vector:
-
 \[
 \min [E_{total}, T_{total}, D_{total}]
 \]
-
 with:
-
 \[
 E_{total}=E_{cruise}+E_{turn}+E_{climb}+E_{hover}
 \]
@@ -24,7 +21,6 @@ T_{total}=T_{flight}+T_{hover}
 \[
 D_{total}=\sum_i d(P_i,P_{i+1})
 \]
-
 The route distance and energy/time include departure and return legs. The implementation uses a project-owned permutation genetic algorithm with NSGA-II-style non-dominated sorting and crowding distance. It is an initial research implementation, not yet benchmark-validated against pymoo or DEAP.
 
 ## Feasibility constraints

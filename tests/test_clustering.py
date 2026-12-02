@@ -1,6 +1,7 @@
 import numpy as np
 from uav_clusteropt.data import generate_field
-from uav_clusteropt.clustering import cluster_field, elbow_curve, coverage_assignment
+from uav_clusteropt.clustering import (cluster_field, elbow_curve, coverage_assignment,
+                                       build_coverage_waypoints)
 
 def test_kmeans_and_elbow():
     field = generate_field(20, seed=2)
@@ -17,3 +18,11 @@ def test_coverage_is_sensor_level():
     assignment, ratio = coverage_assignment(sensors, waypoints, 2.0)
     assert assignment.tolist() == [0, -1]
     assert ratio == 0.5
+
+def test_coverage_waypoint_builder_covers_every_sensor():
+    sensors = np.array([[0., 0., 0.], [1., 0., 0.], [20., 0., 0.], [21., 0., 0.]])
+    labels = np.array([0, 0, 1, 1])
+    waypoints = build_coverage_waypoints(sensors, radius_m=2.0, labels=labels)
+    _, ratio = coverage_assignment(sensors, waypoints, radius_m=2.0)
+    assert ratio == 1.0
+    assert len(waypoints) == 2

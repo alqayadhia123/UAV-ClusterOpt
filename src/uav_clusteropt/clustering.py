@@ -39,3 +39,45 @@ def coverage_assignment(sensors: np.ndarray, waypoints: np.ndarray, radius_m: fl
     min_dist = distances[np.arange(len(sensors)), nearest]
     assignment = np.where(min_dist <= radius_m, nearest, -1)
     return assignment, float(np.mean(assignment >= 0))
+
+def build_coverage_waypoints(
+    sensors: np.ndarray, radius_m: float, labels: np.ndarray | None = None
+) -> np.ndarray:
+    """Build compact collection waypoints that cover every sensor.
+
+    For each cluster, use its centroid when it covers all members. Otherwise,
+    greedily select sensor locations until all members lie within the sensing radius.
+    This deterministic set-cover heuristic is not a globally optimal solver.
+    """
+    sensors = np.asarray(sensors, dtype=float)
+    if sensors.ndim != 2 or sensors.shape[1] != 3 or len(sensors) == 0:
+        raise ValueError("sensors must have shape (n, 3), n > 0.")
+    if radius_m <= 0:
+        raise ValueError("radius_m must be positive.")
+    if labels is None:
+        labels = np.zeros(len(sensors), dtype=int)
+    labels = np.asarray(labels)
+    if labels.shape != (len(sensors),):
+        raise ValueError("labels must contain one cluster label per sensor.")
+    waypoints = []
+    for label in np.unique(labels):
+        members = sensors[labels == label]
+        centroid = members.mean(axis=0)
+        if np.all(np.linalg.norm(members - centroid, axis=1) <= radius_m):
+            waypoints.append(centroid)
+            continue
+        uncovered = np.ones(len(members), dtype=bool)
+        while uncovered.any():
+            remaining = members[uncovered]
+            coverage_counts = np.sum(
+                np.linalg.norm(remaining[:, None, :] - members[None, :, :], axis=2)
+                <= radius_m, axis=0
+            )
+            candidate = members[int(np.argmax(coverage_counts))]
+            waypoints.append(candidate)
+            uncovered &= np.linalg.norm(members - candidate, axis=1) > radius_m
+    result = np.asarray(waypoints, dtype=float)
+    _, ratio = coverage_assignment(sensors, result, radius_m)
+    if ratio < 1.0:
+        raise RuntimeError("Coverage waypoint construction failed to cover all sensors.")
+    return result

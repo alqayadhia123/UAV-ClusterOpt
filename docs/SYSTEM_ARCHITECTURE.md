@@ -3,7 +3,7 @@
 ## Modules
 - `models.py`: validated sensor field, aircraft parameters, and mission metrics.
 - `data.py`: synthetic scenario generation and JSON/CSV persistence.
-- `clustering.py`: 3D K-Means, Elbow inertia, and sensor-level coverage.
+- `clustering.py`: 3D K-Means, Elbow inertia, sensor-level coverage, and centroid-first/greedy-set-cover waypoint generation.
 - `physics.py`: route geometry, time, and energy accounting.
 - `optimization.py`: permutation genetic search, NSGA-II non-dominated sorting, crowding distance, and route reconstruction.
 - `benchmark.py`: nearest-neighbour baseline and comparative metrics.
@@ -15,7 +15,7 @@
 Scenario generation -> validation -> clustering/coverage -> route optimization -> physics evaluation -> baseline/Pareto metrics -> visualization.
 
 ## Constraints
-The route is station-closed. Battery feasibility includes return-to-station energy and reserve. Altitude feasibility is checked against route waypoints. Coverage is independently checked against original sensor coordinates. The initial optimizer uses sensor coordinates as collection waypoints, so it does not claim cluster compression gains yet.
+The route is station-closed. Battery feasibility includes return-to-station energy and reserve. Altitude feasibility is checked against route waypoints. Coverage is independently checked against original sensor coordinates. The optimizer can run either the unclustered sensor-waypoint baseline or cluster-labelled coverage-safe collection waypoints. A cluster centroid is used only if it covers all members; otherwise a deterministic greedy set-cover fallback selects sensor locations. This fallback is heuristic, not globally optimal.
 
 ## Extension points
-Add validated rotorcraft power equations, climb/descent segment timing, terrain and obstacle constraints, wind-aware path geometry, sensor communication models, clustered waypoint generation with guaranteed coverage, and external benchmark adapters.
+Add validated rotorcraft power equations, climb/descent segment timing, terrain and obstacle constraints, wind-aware path geometry, sensor communication models, exact/approximate set-cover baselines, and external benchmark adapters.

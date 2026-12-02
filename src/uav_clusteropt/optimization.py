@@ -4,12 +4,14 @@ from dataclasses import dataclass
 import numpy as np
 from .models import AircraftModel, SensorField
 from .physics import evaluate_route
+from .clustering import cluster_field, build_coverage_waypoints
 
 @dataclass(frozen=True)
 class Individual:
     order: tuple[int, ...]
     objectives: tuple[float, float, float]
     feasible: bool
+    waypoints: tuple[tuple[float, float, float], ...] = ()
 
 def _dominates(a: Individual, b: Individual) -> bool:
     av, bv = np.asarray(a.objectives), np.asarray(b.objectives)
@@ -83,8 +85,9 @@ def _mutate(order: tuple[int, ...], rng: np.random.Generator):
     values[i:j + 1] = reversed(values[i:j + 1])
     return tuple(values)
 
-def _evaluate(order, field: SensorField, aircraft: AircraftModel) -> Individual:
-    points = field.sensors[list(order)]
+def _evaluate(order, field: SensorField, aircraft: AircraftModel,
+              waypoints: np.ndarray) -> Individual:
+    points = waypoints[list(order)]
     route = np.vstack([field.station, points, field.station])
     metrics = evaluate_route(route, aircraft, sensors=field.sensors)
     mission_feasible = (metrics.feasible_battery and metrics.altitude_feasible
@@ -92,20 +95,26 @@ def _evaluate(order, field: SensorField, aircraft: AircraftModel) -> Individual:
     penalty = 0.0 if mission_feasible else 1e6
     objectives = (metrics.total_energy_wh + penalty, metrics.total_time_s + penalty,
                   metrics.distance_m + penalty)
-    return Individual(tuple(order), objectives, mission_feasible)
+    return Individual(tuple(order), objectives, mission_feasible,
+                      tuple(tuple(float(v) for v in p) for p in waypoints))
 
 def optimize_route(field: SensorField, aircraft: AircraftModel, population_size: int = 60,
                    generations: int = 100, seed: int = 42,
-                   crossover_probability: float = 0.9,
-                   mutation_probability: float = 0.2) -> list[Individual]:
-    """Return non-dominated feasible routes; each sensor is visited once."""
-    n = len(field.sensors)
+                   crossover_probability: float = 0.9, mutation_probability: float = 0.2,
+                   n_clusters: int | None = None) -> list[Individual]:
+    """Return non-dominated feasible routes; optional clustering reduces collection stops."""
+    if n_clusters is None:
+        waypoints = field.sensors.copy()
+    else:
+        labels, _, _ = cluster_field(field, min(max(1, n_clusters), len(field.sensors)), seed)
+        waypoints = build_coverage_waypoints(field.sensors, aircraft.sensing_radius_m, labels)
+    n = len(waypoints)
     if population_size < 4 or generations < 1:
         raise ValueError("population_size must be >=4 and generations >=1.")
     if not 0 <= crossover_probability <= 1 or not 0 <= mutation_probability <= 1:
         raise ValueError("Crossover and mutation probabilities must be in [0, 1].")
     rng = np.random.default_rng(seed)
-    population = [_evaluate(tuple(rng.permutation(n).tolist()), field, aircraft)
+    population = [_evaluate(tuple(rng.permutation(n).tolist()), field, aircraft, waypoints)
                   for _ in range(population_size)]
 
     def rank_and_crowding(pop):
@@ -134,7 +143,8 @@ def optimize_route(field: SensorField, aircraft: AircraftModel, population_size:
                 c1 = _mutate(c1, rng)
             if rng.random() < mutation_probability:
                 c2 = _mutate(c2, rng)
-            offspring.extend([_evaluate(c1, field, aircraft), _evaluate(c2, field, aircraft)])
+            offspring.extend([_evaluate(c1, field, aircraft, waypoints),
+                              _evaluate(c2, field, aircraft, waypoints)])
         combined = population + offspring[:population_size]
         selected = []
         for front in nondominated_sort(combined):
@@ -152,4 +162,5 @@ def optimize_route(field: SensorField, aircraft: AircraftModel, population_size:
     return [feasible[i] for i in nondominated_sort(feasible)[0]]
 
 def route_from_individual(individual: Individual, field: SensorField) -> np.ndarray:
-    return np.vstack([field.station, field.sensors[list(individual.order)], field.station])
+    points = np.asarray(individual.waypoints, dtype=float) if individual.waypoints else field.sensors
+    return np.vstack([field.station, points[list(individual.order)], field.station])

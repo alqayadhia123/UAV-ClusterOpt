@@ -9,12 +9,13 @@ Research and engineering simulator for one UAV visiting agricultural sensor loca
 ## Implemented in v0.2.0
 - Reproducible 3D synthetic field generation and JSON/CSV export.
 - K-Means 3D and Elbow inertia curve.
+- Coverage-safe collection waypoint generation: use a cluster centroid only when it covers every cluster member; otherwise apply a deterministic greedy set-cover fallback.
 - Coverage computed against individual sensors and a declared sensing radius.
 - Closed routes from/to the charging station.
 - Separate cruise, turn, climb, and hover energy components.
 - Separate flight and hover time.
 - Battery limit includes configurable usable fraction and reserve.
-- Permutation genetic search with NSGA-II non-dominated sorting and crowding distance.
+- Permutation genetic search with NSGA-II non-dominated sorting and crowding distance, optionally over coverage-safe clustered waypoints.
 - Nearest-neighbour baseline, Pareto metrics, Plotly figures, and Streamlit UI.
 - Pytest coverage for core invariants.
 

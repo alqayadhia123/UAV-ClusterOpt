@@ -26,7 +26,8 @@ st.plotly_chart(field_figure(field, centers), use_container_width=True)
 if st.button("Run multi-objective route optimization"):
     with st.spinner("Optimizing route..."):
         pareto = optimize_route(field, aircraft, population_size=int(pop),
-                                generations=int(generations), seed=int(seed))
+                                generations=int(generations), seed=int(seed),
+                                n_clusters=min(k, n))
     if not pareto:
         st.error("No feasible route found for the current battery and aircraft assumptions.")
     else:
