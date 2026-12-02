@@ -4,12 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "uav-clusteropt"
-version = "0.1.0"
-description = "Reproducible 3D clustering and multi-objective UAV path-planning research for precision crop monitoring."
+version = "0.2.0"
+description = "3D clustering and multi-objective UAV path-planning research simulator."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "License not yet selected; all rights reserved by default." }
-authors = [{ name = "UAV-ClusterOpt contributors" }]
 dependencies = [
   "numpy>=1.26,<3",
   "scipy>=1.11,<2",
@@ -22,6 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "ruff>=0.4,<1"]
+benchmark = ["pymoo>=0.6.1,<0.7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

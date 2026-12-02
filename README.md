@@ -2,69 +2,51 @@
 
 **Cluster-Based Multi-Objective Optimization for Energy-Efficient UAV Path Planning in Precision Crop Monitoring**
 
-UAV-ClusterOpt is a reproducible research and engineering project for planning a single UAV's visits to spatially distributed agricultural sensor locations. The project combines 3D clustering, route optimization, and an explicit flight-energy model to study trade-offs among energy consumption, mission time, and travel distance.
+Research and engineering simulator for one UAV visiting agricultural sensor locations in a 3D Cartesian field. The implementation provides reproducible synthetic scenarios, 3D K-Means clustering, sensor-level coverage checks, parametric flight-energy accounting, permutation-based NSGA-II route search, benchmarking helpers, and a Streamlit/Plotly dashboard.
 
-> **Research status:** Initial project scaffold. The first implementation will use clearly labelled synthetic data. No field measurements, flight tests, or operational performance claims are implied.
+> **Important:** Initial experiments use synthetic coordinates and illustrative aircraft parameters. This is not a validated aircraft performance model, flight-control system, or safety-certified product. No real field or flight results are claimed.
 
-## Research objectives
+## Implemented in v0.2.0
+- Reproducible 3D synthetic field generation and JSON/CSV export.
+- K-Means 3D and Elbow inertia curve.
+- Coverage computed against individual sensors and a declared sensing radius.
+- Closed routes from/to the charging station.
+- Separate cruise, turn, climb, and hover energy components.
+- Separate flight and hover time.
+- Battery limit includes configurable usable fraction and reserve.
+- Permutation genetic search with NSGA-II non-dominated sorting and crowding distance.
+- Nearest-neighbour baseline, Pareto metrics, Plotly figures, and Streamlit UI.
+- Pytest coverage for core invariants.
 
-- Generate reproducible 3D agricultural sensor-field scenarios.
-- Apply 3D K-Means clustering and an Elbow-based cluster-count diagnostic.
-- Evaluate actual sensor coverage rather than assuming that visiting a centroid covers every sensor in its cluster.
-- Optimize a single-UAV route that starts and ends at a charging station.
-- Model cruise, turning, climbing, and hovering energy/time contributions separately.
-- Compare feasible solutions using a multi-objective Pareto approach (planned NSGA-II integration).
+## Install
+```bash
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
+pip install -e ".[dev]"
+pytest
+streamlit run app/streamlit_app.py
+```
 
-## Model outline
-
-Energy:
+## Model accounting
 \[
-E_{total} = E_{cruise} + E_{turn} + E_{climb}
+E_{total}=E_{cruise}+E_{turn}+E_{climb}+E_{hover}
+\]
+\[
+T_{total}=T_{flight}+T_{hover}
+\]
+\[
+D_{total}=\sum_i d(P_i,P_{i+1})
 \]
 
-Mission time:
-\[
-T_{total} = T_{flight} + T_{hover}
-\]
+The initial energy model is intentionally parametric. It uses configured power and energy coefficients rather than claiming a validated rotorcraft propulsion model. Values in `AircraftModel` are illustrative assumptions and must be replaced with cited or measured aircraft parameters before drawing engineering conclusions.
 
-Route distance:
-\[
-D_{total} = \sum_i d(P_i, P_{i+1})
-\]
+## Research workflow
+1. Fix a scenario seed and record the configuration.
+2. Generate the synthetic field.
+3. Compare cluster counts with the Elbow curve.
+4. Verify actual sensor coverage; centroid visitation alone is not accepted as coverage.
+5. Optimize a station-closed route and inspect feasibility.
+6. Compare Pareto alternatives against the nearest-neighbour baseline.
+7. Repeat over multiple seeds and parameter ranges before reporting findings.
 
-Optimization objectives: minimize \([E_{total}, T_{total}, D_{total}]\), subject to battery, coverage, altitude, speed, and mission-feasibility constraints. The return leg to the charging station is included in the battery feasibility check.
-
-These equations define the accounting structure; validated physical parameters and detailed equations will be documented before results are interpreted.
-
-## Planned technology
-
-Python, NumPy, SciPy, scikit-learn, pandas, pytest, Plotly, and Streamlit. A custom genetic algorithm and/or a vetted multi-objective optimization library will be evaluated during implementation.
-
-## Project stages
-
-1. Requirements, assumptions, architecture, and research protocol.
-2. Synthetic 3D field and sensor data generation.
-3. 3D clustering, Elbow diagnostics, and coverage validation.
-4. Flight kinematics and energy/time model.
-5. Genetic route optimization and return-to-station feasibility.
-6. Multi-objective optimization and Pareto analysis.
-7. Interactive visualization, benchmarking, sensitivity analysis, and reproducible release.
-
-## Reproducibility and limitations
-
-- Synthetic datasets must be identified as synthetic in files, plots, and reports.
-- Random seeds, configuration, units, and model assumptions will be recorded.
-- Tests will cover geometry, coverage, route closure, constraints, and energy accounting.
-- Simulation outputs are not evidence of real-world flight performance.
-- Safety-critical flight deployment and autonomous aircraft control are outside the initial scope.
-
-## Development
-
-The repository is being initialized in stages. See:
-- [Project specification](docs/PROJECT_SPECIFICATION.md)
-- [System architecture](docs/SYSTEM_ARCHITECTURE.md)
-- [Research methodology](docs/RESEARCH_METHODOLOGY.md)
-
-## License
-
-No open-source license has been selected yet. Until a license is added, the repository's contents are not granted an explicit open-source reuse license.
+See `docs/` for specification, architecture, methodology, and model limitations.
